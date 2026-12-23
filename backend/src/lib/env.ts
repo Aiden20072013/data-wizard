@@ -14,6 +14,8 @@ const schema = z.object({
     CODE_SECRET: z.string(),
     SMTP_HOST: z.string(),
     SMTP_PORT: z.coerce.number(),
+    SMTP_USERNAME: z.string(),
+    SMTP_PASSWORD: z.string(),
     MAIL_FROM: z.string().toLowerCase().pipe(z.email()),
     GEMINI_API_KEY: z.string().trim().optional()
 })
