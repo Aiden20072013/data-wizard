@@ -8,8 +8,8 @@ services:
       - "443:443"
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
-      - ./nginx/localhost.pem:/etc/nginx/ssl/localhost.pem
-      - ./nginx/localhost-key.pem:/etc/nginx/ssl/localhost-key.pem
+      - ./certbot/conf:/etc/letsencrypt:ro
+      - ./certbot/www:/var/www/certbot:ro
     depends_on:
       api:
         condition: service_healthy
