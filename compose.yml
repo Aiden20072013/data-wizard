@@ -1,0 +1,74 @@
+services:
+  nginx:
+    build: ./frontend
+    init: true
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/localhost.pem:/etc/nginx/ssl/localhost.pem
+      - ./nginx/localhost-key.pem:/etc/nginx/ssl/localhost-key.pem
+    depends_on:
+      api:
+        condition: service_healthy
+  api:
+    build: ./backend
+    init: true
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      NODE_ENV: production
+      APP_URL: https://localhost
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+  postgres:
+    image: postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+  worker:
+    build: ./backend
+    init: true
+    restart: unless-stopped
+    env_file: ./backend/.env
+    environment:
+      SMTP_HOST: mailpit
+    command: ["node", "dist/lib/worker.js"]
+    depends_on:
+      redis:
+        condition: service_healthy
+  mailpit:
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+volumes:
+  pgdata:
