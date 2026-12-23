@@ -58,8 +58,6 @@ services:
     init: true
     restart: unless-stopped
     env_file: ./backend/.env
-    environment:
-      SMTP_HOST: mailpit
     command: ["node", "dist/lib/worker.js"]
     depends_on:
       redis:
